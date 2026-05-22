@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Supermart — Grocery Billing System</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+body{font-family:'Inter',sans-serif;background:#f8fafc;}
+.cart-panel{transform:translateX(100%);transition:transform .3s ease}
+.cart-panel.open{transform:translateX(0)}
+.fade-in{animation:fadeIn .4s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.product-card:hover{transform:translateY(-4px);box-shadow:0 12px 24px rgba(0,0,0,.08)}
+.product-card{transition:all .3s ease}
+.badge-cart{animation:pop .3s ease}
+@keyframes pop{0%{transform:scale(0)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+</style>
+</head>
+<body>
+<!-- Navbar -->
+<nav class="bg-white shadow-sm sticky top-0 z-40">
+<div class="max-w-7xl mx-auto px-4 flex items-center justify-between h-16">
+<div class="flex items-center gap-2"><i class="fas fa-store text-indigo-600 text-xl"></i><span class="font-bold text-lg">Supermart</span></div>
+<div class="hidden md:flex items-center gap-6 text-sm">
+<button onclick="showPage('shop')" class="nav-link text-gray-600 hover:text-indigo-600 font-medium">Shop</button>
+<button onclick="showPage('admin')" class="nav-link text-gray-600 hover:text-indigo-600 font-medium">Admin</button>
+</div>
+<div class="flex items-center gap-4">
+<div class="relative">
+<input type="text" id="search" placeholder="Search products..." class="border rounded-lg px-3 py-1.5 text-sm w-48 focus:ring-2 focus:ring-indigo-500 focus:outline-none" oninput="filterProducts()">
+</div>
+<button onclick="toggleCart()" class="relative text-gray-600 hover:text-indigo-600">
+<i class="fas fa-shopping-cart text-xl"></i>
+<span id="cart-count" class="absolute -top-2 -right-2 bg-indigo-600 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center hidden">0</span>
+</button>
+</div>
+</div>
+</nav>
+
+<!-- Shop Page -->
+<div id="page-shop">
+<!-- Hero -->
+<section class="bg-gradient-to-r from-indigo-600 to-cyan-500 text-white py-16">
+<div class="max-w-7xl mx-auto px-4 text-center">
+<h1 class="text-4xl font-bold mb-3">Groceries Made Simple</h1>
+<p class="text-lg opacity-90 mb-6">Fresh products, fast checkout, great prices.</p>
+<div class="flex gap-3 justify-center flex-wrap" id="cat-filters">
+<button onclick="filterCat('all')" class="cat-btn bg-white text-indigo-600 px-4 py-2 rounded-full text-sm font-medium">All</button>
+<button onclick="filterCat('Fruits')" class="cat-btn bg-white/20 px-4 py-2 rounded-full text-sm font-medium hover:bg-white/30">🍎 Fruits</button>
+<button onclick="filterCat('Vegetables')" class="cat-btn bg-white/20 px-4 py-2 rounded-full text-sm font-medium hover:bg-white/30">🥬 Vegetables</button>
+<button onclick="filterCat('Dairy')" class="cat-btn bg-white/20 px-4 py-2 rounded-full text-sm font-medium hover:bg-white/30">🥛 Dairy</button>
+<button onclick="filterCat('Bakery')" class="cat-btn bg-white/20 px-4 py-2 rounded-full text-sm font-medium hover:bg-white/30">🍞 Bakery</button>
+<button onclick="filterCat('Meat')" class="cat-btn bg-white/20 px-4 py-2 rounded-full text-sm font-medium hover:bg-white/30">🍗 Meat</button>
+<button onclick="filterCat('Pantry')" class="cat-btn bg-white/20 px-4 py-2 rounded-full text-sm font-medium hover:bg-white/30">🫙 Pantry</button>
+</div>
+</div>
+</section>
+<!-- Products Grid -->
+<section class="max-w-7xl mx-auto px-4 py-10">
+<div id="products-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+</section>
+</div>
+
+<!-- Admin Page -->
+<div id="page-admin" class="hidden max-w-7xl mx-auto px-4 py-10">
+<h2 class="text-2xl font-bold mb-6"><i class="fas fa-cog text-indigo-600 mr-2"></i>Admin Dashboard</h2>
+<div class="grid md:grid-cols-3 gap-4 mb-8">
+<div class="bg-white p-6 rounded-xl shadow-sm"><p class="text-gray-500 text-sm">Total Products</p><p class="text-3xl font-bold text-indigo-600" id="stat-products">0</p></div>
+<div class="bg-white p-6 rounded-xl shadow-sm"><p class="text-gray-500 text-sm">Total Orders</p><p class="text-3xl font-bold text-green-600" id="stat-orders">0</p></div>
+<div class="bg-white p-6 rounded-xl shadow-sm"><p class="text-gray-500 text-sm">Revenue</p><p class="text-3xl font-bold text-amber-600" id="stat-revenue">₹0</p></div>
+</div>
+<!-- Add Product -->
+<div class="bg-white p-6 rounded-xl shadow-sm mb-6">
+<h3 class="font-semibold mb-4">Add Product</h3>
+<form onsubmit="addProduct(event)" class="grid md:grid-cols-5 gap-3">
+<input id="ap-name" placeholder="Name" required class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+<input id="ap-emoji" placeholder="Emoji" required class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" maxlength="4">
+<input id="ap-price" type="number" step="1" placeholder="Price (₹)" required class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+<select id="ap-cat" class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"><option>Fruits</option><option>Vegetables</option><option>Dairy</option><option>Bakery</option><option>Meat</option><option>Pantry</option></select>
+<button class="bg-indigo-600 text-white rounded-lg px-4 py-2 text-sm font-medium hover:bg-indigo-700">Add</button>
+</form>
+</div>
+<!-- Inventory -->
+<div class="bg-white rounded-xl shadow-sm overflow-hidden">
+<table class="w-full text-sm"><thead class="bg-gray-50"><tr><th class="text-left p-3">Product</th><th class="text-left p-3">Category</th><th class="text-left p-3">Price</th><th class="p-3">Action</th></tr></thead><tbody id="inventory-body"></tbody></table>
+</div>
+<!-- Orders -->
+<h3 class="font-semibold mt-8 mb-4">Recent Orders</h3>
+<div id="admin-orders" class="space-y-3"></div>
+</div>
+
+<!-- Cart Panel -->
+<div class="fixed inset-0 z-50 hidden" id="cart-overlay">
+<div class="absolute inset-0 bg-black/40" onclick="toggleCart()"></div>
+<div class="cart-panel absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col">
+<div class="p-4 border-b flex items-center justify-between"><h3 class="font-bold text-lg">Your Cart</h3><button onclick="toggleCart()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-xl"></i></button></div>
+<div id="cart-items" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+<div class="border-t p-4">
+<div class="flex justify-between font-bold text-lg mb-4"><span>Total</span><span id="cart-total">₹0</span></div>
+<button onclick="showCheckout()" id="checkout-btn" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-medium hover:bg-indigo-700 disabled:opacity-50" disabled>Checkout</button>
+</div>
+</div>
+</div>
+
+<!-- Checkout Modal -->
+<div id="checkout-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/50">
+<div class="bg-white rounded-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto fade-in">
+<div class="flex justify-between items-center mb-4"><h3 class="text-xl font-bold">Checkout</h3><button onclick="closeCheckout()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times"></i></button></div>
+<form onsubmit="placeOrder(event)" class="space-y-4">
+<div><label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label><input required class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></div>
+<div><label class="block text-sm font-medium text-gray-700 mb-1">Delivery Address</label><textarea required class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" rows="2"></textarea></div>
+<div><label class="block text-sm font-medium text-gray-700 mb-1">Phone</label><input type="tel" required class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></div>
+<div><label class="block text-sm font-medium text-gray-700 mb-1">Payment Method</label>
+<div class="flex gap-3"><label class="flex items-center gap-2 border rounded-lg px-4 py-2 cursor-pointer hover:bg-indigo-50"><input type="radio" name="pay" value="cash" checked class="text-indigo-600">Cash</label><label class="flex items-center gap-2 border rounded-lg px-4 py-2 cursor-pointer hover:bg-indigo-50"><input type="radio" name="pay" value="card" class="text-indigo-600">Card</label><label class="flex items-center gap-2 border rounded-lg px-4 py-2 cursor-pointer hover:bg-indigo-50"><input type="radio" name="pay" value="upi" class="text-indigo-600">UPI</label></div>
+</div>
+<div class="bg-gray-50 rounded-lg p-4"><h4 class="font-medium mb-2">Order Summary</h4><div id="checkout-summary"></div><div class="border-t mt-2 pt-2 flex justify-between font-bold"><span>Total</span><span id="checkout-total"></span></div></div>
+<button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-medium hover:bg-indigo-700">Place Order</button>
+</form>
+</div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-6 right-6 bg-green-600 text-white px-5 py-3 rounded-lg shadow-lg hidden text-sm font-medium z-50 fade-in"><i class="fas fa-check-circle mr-2"></i><span id="toast-msg"></span></div>
+
+<script>
+const PRODUCTS=[
+{id:1,name:"Apple",emoji:"🍎",price:40,cat:"Fruits"},{id:2,name:"Banana",emoji:"🍌",price:30,cat:"Fruits"},
+{id:3,name:"Orange",emoji:"🍊",price:50,cat:"Fruits"},{id:4,name:"Grapes",emoji:"🍇",price:80,cat:"Fruits"},
+{id:5,name:"Carrot",emoji:"🥕",price:35,cat:"Vegetables"},{id:6,name:"Tomato",emoji:"🍅",price:25,cat:"Vegetables"},
+{id:7,name:"Onion",emoji:"🧅",price:30,cat:"Vegetables"},{id:8,name:"Capsicum",emoji:"🫑",price:45,cat:"Vegetables"},
+{id:9,name:"Milk",emoji:"🥛",price:60,cat:"Dairy"},{id:10,name:"Cheese",emoji:"🧀",price:120,cat:"Dairy"},
+{id:11,name:"Eggs",emoji:"🥚",price:70,cat:"Dairy"},{id:12,name:"Butter",emoji:"🧈",price:55,cat:"Dairy"},
+{id:13,name:"Bread",emoji:"🍞",price:40,cat:"Bakery"},{id:14,name:"Croissant",emoji:"🥐",price:60,cat:"Bakery"},
+{id:15,name:"Chicken",emoji:"🍗",price:200,cat:"Meat"},{id:16,name:"Steak",emoji:"🥩",price:350,cat:"Meat"},
+{id:17,name:"Rice",emoji:"🍚",price:90,cat:"Pantry"},{id:18,name:"Pasta",emoji:"🍝",price:75,cat:"Pantry"},
+{id:19,name:"Honey",emoji:"🍯",price:180,cat:"Pantry"},{id:20,name:"Chocolate",emoji:"🍫",price:100,cat:"Pantry"}
+];
+let cart=JSON.parse(localStorage.getItem('sm_cart')||'[]');
+let orders=JSON.parse(localStorage.getItem('sm_orders')||'[]');
+let customProducts=JSON.parse(localStorage.getItem('sm_custom')||'[]');
+let allProducts=[...PRODUCTS,...customProducts];
+let currentCat='all';
+
+function renderProducts(filter=''){
+  const grid=document.getElementById('products-grid');
+  let items=allProducts.filter(p=>currentCat==='all'||p.cat===currentCat);
+  if(filter)items=items.filter(p=>p.name.toLowerCase().includes(filter.toLowerCase()));
+  grid.innerHTML=items.map(p=>`
+    <div class="product-card bg-white rounded-xl p-4 shadow-sm cursor-pointer fade-in" onclick="addToCart(${p.id})">
+      <div class="text-5xl text-center mb-3">${p.emoji}</div>
+      <h3 class="font-medium text-sm text-center">${p.name}</h3>
+      <p class="text-indigo-600 font-bold text-center mt-1">₹${p.price}/kg</p>
+      <button class="w-full mt-3 bg-indigo-50 text-indigo-600 py-1.5 rounded-lg text-xs font-medium hover:bg-indigo-100 transition">Add to Cart</button>
+    </div>`).join('');
+}
+
+function filterCat(c){currentCat=c;renderProducts();document.querySelectorAll('.cat-btn').forEach(b=>{b.className=b.textContent.trim().includes(c)||c==='all'&&b.textContent.includes('All')?'cat-btn bg-white text-indigo-600 px-4 py-2 rounded-full text-sm font-medium':'cat-btn bg-white/20 px-4 py-2 rounded-full text-sm font-medium hover:bg-white/30';})}
+function filterProducts(){renderProducts(document.getElementById('search').value)}
+
+function addToCart(id){
+  const p=allProducts.find(x=>x.id===id);if(!p)return;
+  const idx=cart.findIndex(x=>x.id===id);
+  if(idx>-1)cart[idx].qty++;else cart.push({...p,qty:1});
+  saveCart();toast(p.name+' added to cart');
+}
+
+function saveCart(){localStorage.setItem('sm_cart',JSON.stringify(cart));updateCartUI();}
+
+function updateCartUI(){
+  const count=cart.reduce((s,i)=>s+i.qty,0);
+  const el=document.getElementById('cart-count');
+  el.textContent=count;el.classList.toggle('hidden',count===0);
+  if(count>0)el.classList.add('badge-cart');
+  const total=cart.reduce((s,i)=>s+i.price*i.qty,0);
+  document.getElementById('cart-total').textContent='₹'+total;
+  document.getElementById('checkout-btn').disabled=cart.length===0;
+  document.getElementById('cart-items').innerHTML=cart.length===0?'<p class="text-center text-gray-400 mt-10">Cart is empty</p>':cart.map((i,idx)=>`
+    <div class="flex items-center gap-3 bg-gray-50 rounded-lg p-3">
+      <span class="text-2xl">${i.emoji}</span>
+      <div class="flex-1"><p class="font-medium text-sm">${i.name}</p><p class="text-xs text-gray-500">₹${i.price} × ${i.qty}</p></div>
+      <div class="flex items-center gap-2">
+        <button onclick="changeQty(${idx},-1)" class="w-7 h-7 rounded bg-gray-200 hover:bg-gray-300 text-sm">−</button>
+        <span class="text-sm font-medium w-4 text-center">${i.qty}</span>
+        <button onclick="changeQty(${idx},1)" class="w-7 h-7 rounded bg-gray-200 hover:bg-gray-300 text-sm">+</button>
+      </div>
+      <p class="font-bold text-sm w-14 text-right">₹${i.price*i.qty}</p>
+    </div>`).join('');
+}
+
+function changeQty(idx,d){cart[idx].qty+=d;if(cart[idx].qty<=0)cart.splice(idx,1);saveCart();}
+function toggleCart(){const o=document.getElementById('cart-overlay');o.classList.toggle('hidden');setTimeout(()=>o.querySelector('.cart-panel').classList.toggle('open'),10);}
+
+function showCheckout(){
+  toggleCart();document.getElementById('checkout-modal').classList.remove('hidden');
+  document.getElementById('checkout-summary').innerHTML=cart.map(i=>`<div class="flex justify-between text-sm"><span>${i.name} × ${i.qty}</span><span>₹${i.price*i.qty}</span></div>`).join('');
+  document.getElementById('checkout-total').textContent='₹'+cart.reduce((s,i)=>s+i.price*i.qty,0);
+}
+function closeCheckout(){document.getElementById('checkout-modal').classList.add('hidden');}
+
+function placeOrder(e){
+  e.preventDefault();
+  orders.push({id:orders.length+1,items:[...cart],total:cart.reduce((s,i)=>s+i.price*i.qty,0),date:new Date().toLocaleDateString(),status:'Processing'});
+  localStorage.setItem('sm_orders',JSON.stringify(orders));
+  cart=[];saveCart();closeCheckout();toast('Order placed successfully!');renderAdmin();
+}
+
+function showPage(p){
+  document.getElementById('page-shop').classList.toggle('hidden',p!=='shop');
+  document.getElementById('page-admin').classList.toggle('hidden',p!=='admin');
+  if(p==='admin')renderAdmin();
+}
+
+function renderAdmin(){
+  document.getElementById('stat-products').textContent=allProducts.length;
+  document.getElementById('stat-orders').textContent=orders.length;
+  document.getElementById('stat-revenue').textContent='₹'+orders.reduce((s,o)=>s+o.total,0);
+  document.getElementById('inventory-body').innerHTML=allProducts.map(p=>`<tr class="border-t"><td class="p-3">${p.emoji} ${p.name}</td><td class="p-3 text-gray-500">${p.cat}</td><td class="p-3 font-medium">₹${p.price}</td><td class="p-3 text-center"><button onclick="deleteProduct(${p.id})" class="text-red-500 hover:text-red-700 text-xs"><i class="fas fa-trash"></i></button></td></tr>`).join('');
+  document.getElementById('admin-orders').innerHTML=orders.length===0?'<p class="text-gray-400 text-sm">No orders yet</p>':orders.map(o=>`<div class="bg-white p-4 rounded-xl shadow-sm"><div class="flex justify-between items-center"><span class="font-medium">Order #${o.id}</span><span class="text-xs bg-amber-100 text-amber-700 px-2 py-1 rounded-full">${o.status}</span></div><p class="text-sm text-gray-500 mt-1">${o.items.map(i=>i.name+'×'+i.qty).join(', ')}</p><div class="flex justify-between mt-2"><span class="text-xs text-gray-400">${o.date}</span><span class="font-bold text-indigo-600">₹${o.total}</span></div></div>`).join('');
+}
+
+function addProduct(e){
+  e.preventDefault();
+  const p={id:Date.now(),name:document.getElementById('ap-name').value,emoji:document.getElementById('ap-emoji').value,price:+document.getElementById('ap-price').value,cat:document.getElementById('ap-cat').value};
+  customProducts.push(p);allProducts.push(p);localStorage.setItem('sm_custom',JSON.stringify(customProducts));
+  e.target.reset();renderAdmin();renderProducts();toast(p.name+' added');
+}
+function deleteProduct(id){allProducts=allProducts.filter(p=>p.id!==id);customProducts=customProducts.filter(p=>p.id!==id);localStorage.setItem('sm_custom',JSON.stringify(customProducts));renderAdmin();renderProducts();}
+
+function toast(msg){const t=document.getElementById('toast');document.getElementById('toast-msg').textContent=msg;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),2500);}
+
+renderProducts();updateCartUI();
+</script>
+</body>
+</html>
